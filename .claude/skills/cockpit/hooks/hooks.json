@@ -1,0 +1,30 @@
+{
+    "hooks": {
+        "PostToolUse": [
+            {
+                "matcher": "mcp__plugin_cockpit_cockpit__cockpit_submit",
+                "hooks": [
+                    {
+                        "type": "command",
+                        "command": "node",
+                        "args": ["${CLAUDE_PLUGIN_ROOT}/wait-answer.js"],
+                        "asyncRewake": true,
+                        "timeout": 86400
+                    }
+                ]
+            }
+        ],
+        "UserPromptSubmit": [
+            {
+                "hooks": [
+                    {
+                        "type": "command",
+                        "command": "node",
+                        "args": ["${CLAUDE_PLUGIN_ROOT}/deliver-pending.js"],
+                        "timeout": 20
+                    }
+                ]
+            }
+        ]
+    }
+}

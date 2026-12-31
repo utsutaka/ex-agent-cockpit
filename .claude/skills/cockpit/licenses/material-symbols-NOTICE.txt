@@ -1,0 +1,4 @@
+Material Symbols(Outlined)
+Copyright Google LLC
+Apache License 2.0(material-symbols-LICENSE.txt)
+https://github.com/google/material-design-icons
