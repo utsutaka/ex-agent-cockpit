@@ -9628,7 +9628,8 @@ var columns = {
   createdAt: item.createdAt,
   seenAt: item.seenAt,
   trashedAt: item.trashedAt,
-  answeredAt: answer.answeredAt
+  answeredAt: answer.answeredAt,
+  answeredBy: answer.source
 };
 function toSummary(row) {
   const summary = {
@@ -9642,6 +9643,8 @@ function toSummary(row) {
     seen: row.seenAt !== null
   };
   if (row.trashedAt !== null) summary.trashedAt = row.trashedAt;
+  if (row.answeredAt !== null) summary.answeredAt = row.answeredAt;
+  if (row.answeredBy !== null) summary.answeredBy = row.answeredBy;
   return summary;
 }
 var summaryQuery = (db) => db.select(columns).from(item).innerJoin(projectLocation, eq(item.locationKey, projectLocation.pathKey)).leftJoin(answer, eq(item.id, answer.itemId));
