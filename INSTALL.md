@@ -77,7 +77,7 @@ claude plugin update cockpit@ex-agent-cockpit
 /plugin uninstall cockpit@ex-agent-cockpit
 ```
 
-記録は残ります。消す場合は、保存先のフォルダ([README.md](./README.md) の FAQ)を削除します
+記録は残ります。記録も消す場合は、サーバーを停止してから、保存先のフォルダを削除します。保存先は、Windows は `%LOCALAPPDATA%\cockpit`、macOS と Linux は `~/.cockpit` です(環境変数 `COCKPIT_HOME` を指定した場合は、そのフォルダ)。フォルダがなければ、次にサーバーが起動するときに、空の状態で自動で作られます
 
 ## 7. うまくいかない場合
 
