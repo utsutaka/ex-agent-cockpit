@@ -1,0 +1,13 @@
+{
+    "name": "ex-agent-cockpit",
+    "owner": {
+        "name": "utsutaka"
+    },
+    "plugins": [
+        {
+            "name": "cockpit",
+            "source": "./plugins/cockpit",
+            "description": "AskUI の質問、議論、報告、説明を、ブラウザの受信箱で受ける"
+        }
+    ]
+}

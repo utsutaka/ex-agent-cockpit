@@ -1,6 +1,5 @@
 {
     "name": "cockpit",
-    "version": "0.1.0",
     "description": "AskUI の質問、議論、報告、説明を、ブラウザの受信箱で受ける",
     "license": "MIT"
 }

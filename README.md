@@ -11,7 +11,12 @@ Claude Code の AskUI が出す質問、議論、報告、説明を、ブラウ�
 - 項目を、プロジェクトのフォルダの中に HTML で保存する
 - 要らない項目をゴミ箱に入れ、戻す、または完全に消す
 
-導入の方法は [INSTALL.md](INSTALL.md)
+Claude Code で次の 2 つを実行すると入る。フォルダをコピーして使う方法もある。詳しくは [INSTALL.md](INSTALL.md)
+
+```text
+/plugin marketplace add utsutaka/ex-agent-cockpit
+/plugin install cockpit@ex-agent-cockpit
+```
 
 ## 使い方
 
