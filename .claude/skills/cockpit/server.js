@@ -1,9 +1,10 @@
 import { createRequire } from "node:module"; const require = createRequire(import.meta.url);
 
 // src/shared/launch.ts
-import { existsSync, mkdirSync as mkdirSync2, readdirSync, readFileSync as readFileSync2, rmSync, writeFileSync as writeFileSync2 } from "node:fs";
+import { existsSync, readdirSync, readFileSync as readFileSync2, rmSync, writeFileSync as writeFileSync2 } from "node:fs";
 
 // src/shared/paths.ts
+import { chmodSync, mkdirSync } from "node:fs";
 import { homedir } from "node:os";
 import { join, resolve } from "node:path";
 function dataDir() {
@@ -13,6 +14,12 @@ function dataDir() {
     return join(process.env.LOCALAPPDATA ?? join(homedir(), "AppData", "Local"), "cockpit");
   }
   return join(homedir(), ".cockpit");
+}
+function ensureDataDir() {
+  const dir = dataDir();
+  mkdirSync(dir, { recursive: true, mode: 448 });
+  if (process.platform !== "win32") chmodSync(dir, 448);
+  return dir;
 }
 var dbPath = () => join(dataDir(), "cockpit.db");
 var tokenPath = () => join(dataDir(), "token");
@@ -28,7 +35,7 @@ function pathKey(path, platform = process.platform) {
 
 // src/shared/secrets.ts
 import { createHash, createHmac, randomBytes, timingSafeEqual } from "node:crypto";
-import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { readFileSync, writeFileSync } from "node:fs";
 var randomToken = () => randomBytes(32).toString("base64url");
 var hashToken = (token) => createHash("sha256").update(token).digest("hex");
 function sameToken(a, b) {
@@ -46,7 +53,7 @@ var proofOf = (key, port, nonce) => createHmac("sha256", key).update(`cockpit:${
 function ensureLocalToken() {
   const existing = readLocalToken();
   if (existing) return existing;
-  mkdirSync(dataDir(), { recursive: true });
+  ensureDataDir();
   try {
     writeFileSync(tokenPath(), randomToken(), { flag: "wx", mode: 384 });
   } catch (error) {
@@ -95,21 +102,21 @@ async function health() {
 }
 
 // src/shared/log.ts
-import { appendFileSync, mkdirSync as mkdirSync3 } from "node:fs";
+import { appendFileSync } from "node:fs";
 function log(message, error) {
   const detail = error instanceof Error ? ` (${error.name}: ${error.message.split("\n")[0]})` : "";
   const line = `${(/* @__PURE__ */ new Date()).toISOString()} ${message}${detail}
 `;
   process.stderr.write(line);
   try {
-    mkdirSync3(dataDir(), { recursive: true });
+    ensureDataDir();
     appendFileSync(logPath(), line);
   } catch {
   }
 }
 
 // src/server/start.ts
-import { existsSync as existsSync4, mkdirSync as mkdirSync5, readdirSync as readdirSync5, readFileSync as readFileSync3, renameSync, rmSync as rmSync3, writeFileSync as writeFileSync4 } from "node:fs";
+import { existsSync as existsSync4, readdirSync as readdirSync5, readFileSync as readFileSync3, renameSync, rmSync as rmSync3, writeFileSync as writeFileSync4 } from "node:fs";
 import { extname, join as join5, relative as relative2 } from "node:path";
 import { fileURLToPath as fileURLToPath2 } from "node:url";
 
@@ -10061,7 +10068,7 @@ function createApp(app) {
 }
 
 // src/server/db/open.ts
-import { copyFileSync, existsSync as existsSync3, mkdirSync as mkdirSync4, readdirSync as readdirSync4 } from "node:fs";
+import { copyFileSync, existsSync as existsSync3, mkdirSync as mkdirSync2, readdirSync as readdirSync4 } from "node:fs";
 import { dirname } from "node:path";
 import { DatabaseSync as DatabaseSync2 } from "node:sqlite";
 import { fileURLToPath } from "node:url";
@@ -10252,7 +10259,7 @@ function pendingMigrations(client, folder) {
   return row.count < total;
 }
 function open(file, folder = migrationsDir()) {
-  mkdirSync4(dirname(file), { recursive: true });
+  mkdirSync2(dirname(file), { recursive: true });
   const existed = existsSync3(file);
   const client = new DatabaseSync2(file);
   try {
@@ -10317,7 +10324,7 @@ function listen(fetch2, port) {
   });
 }
 async function startServer(options = {}) {
-  mkdirSync5(dataDir(), { recursive: true });
+  ensureDataDir();
   let opened;
   try {
     opened = open(dbPath());

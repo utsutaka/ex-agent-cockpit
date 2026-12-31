@@ -1,9 +1,10 @@
 import { createRequire } from "node:module"; const require = createRequire(import.meta.url);
 
 // src/shared/log.ts
-import { appendFileSync, mkdirSync } from "node:fs";
+import { appendFileSync } from "node:fs";
 
 // src/shared/paths.ts
+import { chmodSync, mkdirSync } from "node:fs";
 import { homedir } from "node:os";
 import { join, resolve } from "node:path";
 function dataDir() {
@@ -13,6 +14,12 @@ function dataDir() {
     return join(process.env.LOCALAPPDATA ?? join(homedir(), "AppData", "Local"), "cockpit");
   }
   return join(homedir(), ".cockpit");
+}
+function ensureDataDir() {
+  const dir = dataDir();
+  mkdirSync(dir, { recursive: true, mode: 448 });
+  if (process.platform !== "win32") chmodSync(dir, 448);
+  return dir;
 }
 var tokenPath = () => join(dataDir(), "token");
 var runtimePath = () => join(dataDir(), "server.json");
@@ -26,7 +33,7 @@ function log(message, error) {
 `;
   process.stderr.write(line);
   try {
-    mkdirSync(dataDir(), { recursive: true });
+    ensureDataDir();
     appendFileSync(logPath(), line);
   } catch {
   }
@@ -65,11 +72,11 @@ function findSubmitted(value, depth = 0) {
 import { setTimeout as sleep } from "node:timers/promises";
 
 // src/shared/launch.ts
-import { existsSync, mkdirSync as mkdirSync3, readdirSync, readFileSync as readFileSync2, rmSync, writeFileSync as writeFileSync2 } from "node:fs";
+import { existsSync, readdirSync, readFileSync as readFileSync2, rmSync, writeFileSync as writeFileSync2 } from "node:fs";
 
 // src/shared/secrets.ts
 import { createHash, createHmac, randomBytes, timingSafeEqual } from "node:crypto";
-import { mkdirSync as mkdirSync2, readFileSync, writeFileSync } from "node:fs";
+import { readFileSync, writeFileSync } from "node:fs";
 var randomToken = () => randomBytes(32).toString("base64url");
 var hashToken = (token) => createHash("sha256").update(token).digest("hex");
 function sameToken(a, b) {
@@ -155,7 +162,7 @@ async function request(port, method, path, body, timeoutMs = 1e4) {
 }
 
 // src/shared/delivery-text.ts
-import { mkdirSync as mkdirSync4, writeFileSync as writeFileSync3 } from "node:fs";
+import { mkdirSync as mkdirSync2, writeFileSync as writeFileSync3 } from "node:fs";
 import { join as join2 } from "node:path";
 var TEXT_LIMIT = 1e4;
 var INTRO = "\u6B21\u306F\u3001\u5229\u7528\u8005\u304C cockpit \u306E\u753B\u9762\u3067\u5165\u529B\u3057\u3066\u9001\u3063\u305F\u56DE\u7B54\u3067\u3059\u3002\n\u3042\u306A\u305F\u304C cockpit_submit \u3067\u51FA\u3057\u305F\u8CEA\u554F\u3078\u306E\u8FD4\u4E8B\u306A\u306E\u3067\u3001\u30C1\u30E3\u30C3\u30C8\u3067\u8FD4\u4E8B\u3092\u3082\u3089\u3063\u305F\u5834\u5408\u3068\u540C\u3058\u3088\u3046\u306B\u6271\u3044\u3001\u4F5C\u696D\u3092\u7D9A\u3051\u3066\u304F\u3060\u3055\u3044\u3002\n\n";
@@ -174,7 +181,7 @@ ${answer.freeText}`);
 function deliveryText(deliveries) {
   const full = INTRO + deliveries.map(formatDelivery).join("\n\n");
   if (full.length <= TEXT_LIMIT) return full;
-  mkdirSync4(deliveryDir(), { recursive: true });
+  mkdirSync2(deliveryDir(), { recursive: true });
   const files = deliveries.map((delivery) => {
     const file = join2(deliveryDir(), `${delivery.itemId}.txt`);
     writeFileSync3(file, formatDelivery(delivery), { mode: 384 });

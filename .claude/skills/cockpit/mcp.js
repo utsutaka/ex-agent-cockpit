@@ -22690,9 +22690,10 @@ var StdioServerTransport = class {
 };
 
 // src/shared/log.ts
-import { appendFileSync, mkdirSync } from "node:fs";
+import { appendFileSync } from "node:fs";
 
 // src/shared/paths.ts
+import { chmodSync, mkdirSync } from "node:fs";
 import { homedir } from "node:os";
 import { join, resolve } from "node:path";
 function dataDir() {
@@ -22702,6 +22703,12 @@ function dataDir() {
     return join(process.env.LOCALAPPDATA ?? join(homedir(), "AppData", "Local"), "cockpit");
   }
   return join(homedir(), ".cockpit");
+}
+function ensureDataDir() {
+  const dir = dataDir();
+  mkdirSync(dir, { recursive: true, mode: 448 });
+  if (process.platform !== "win32") chmodSync(dir, 448);
+  return dir;
 }
 var tokenPath = () => join(dataDir(), "token");
 var runtimePath = () => join(dataDir(), "server.json");
@@ -22715,7 +22722,7 @@ function log(message, error2) {
 `;
   process.stderr.write(line);
   try {
-    mkdirSync(dataDir(), { recursive: true });
+    ensureDataDir();
     appendFileSync(logPath(), line);
   } catch {
   }
@@ -22752,14 +22759,14 @@ var AppError = class extends Error {
 
 // src/shared/launch.ts
 import { spawn } from "node:child_process";
-import { existsSync, mkdirSync as mkdirSync3, readdirSync, readFileSync as readFileSync2, rmSync, writeFileSync as writeFileSync2 } from "node:fs";
+import { existsSync, readdirSync, readFileSync as readFileSync2, rmSync, writeFileSync as writeFileSync2 } from "node:fs";
 import { setTimeout as sleep2 } from "node:timers/promises";
 import { join as join2 } from "node:path";
 import { fileURLToPath } from "node:url";
 
 // src/shared/secrets.ts
 import { createHash, createHmac, randomBytes, timingSafeEqual } from "node:crypto";
-import { mkdirSync as mkdirSync2, readFileSync, writeFileSync } from "node:fs";
+import { readFileSync, writeFileSync } from "node:fs";
 var randomToken = () => randomBytes(32).toString("base64url");
 var hashToken = (token) => createHash("sha256").update(token).digest("hex");
 function sameToken(a, b) {
@@ -22818,7 +22825,7 @@ function serverEntry() {
 }
 function run(command, args) {
   return new Promise((resolve2) => {
-    mkdirSync3(dataDir(), { recursive: true });
+    ensureDataDir();
     const child = spawn(command, args, { cwd: dataDir(), detached: true, stdio: "ignore", windowsHide: true });
     child.once("error", () => resolve2(false));
     child.once("spawn", () => {
@@ -22828,15 +22835,14 @@ function run(command, args) {
   });
 }
 function spawnByCim(entry) {
-  const quote = (value) => `'${value.replace(/'/g, "''")}'`;
   const home = process.env.COCKPIT_HOME ? ` --home "${dataDir()}"` : "";
-  const line = `"${process.execPath}" "${entry}"${home}`;
-  const script = `$ErrorActionPreference = 'Stop'; $startup = New-CimInstance -ClassName Win32_ProcessStartup -ClientOnly -Property @{ ShowWindow = [uint16]0 }; $result = Invoke-CimMethod -ClassName Win32_Process -MethodName Create -Arguments @{ CommandLine = ${quote(line)}; CurrentDirectory = ${quote(dataDir())}; ProcessStartupInformation = $startup }; exit [int]$result.ReturnValue`;
+  const env = { ...process.env, COCKPIT_LINE: `"${process.execPath}" "${entry}"${home}`, COCKPIT_DIR: dataDir() };
+  const script = "$ErrorActionPreference = 'Stop'; $startup = New-CimInstance -ClassName Win32_ProcessStartup -ClientOnly -Property @{ ShowWindow = [uint16]0 }; $result = Invoke-CimMethod -ClassName Win32_Process -MethodName Create -Arguments @{ CommandLine = $env:COCKPIT_LINE; CurrentDirectory = $env:COCKPIT_DIR; ProcessStartupInformation = $startup }; exit [int]$result.ReturnValue";
   return new Promise((resolve2) => {
     const child = spawn(
       system32("WindowsPowerShell", "v1.0", "powershell.exe"),
       ["-NoProfile", "-NonInteractive", "-EncodedCommand", Buffer.from(script, "utf16le").toString("base64")],
-      { cwd: dataDir(), stdio: "ignore", windowsHide: true, timeout: 1e4 }
+      { cwd: dataDir(), env, stdio: "ignore", windowsHide: true, timeout: 1e4 }
     );
     child.once("error", () => resolve2(false));
     child.once("exit", (code) => resolve2(code === 0));
@@ -22844,7 +22850,7 @@ function spawnByCim(entry) {
 }
 async function spawnServer() {
   const entry = serverEntry();
-  mkdirSync3(dataDir(), { recursive: true });
+  ensureDataDir();
   if (process.platform === "win32" && await spawnByCim(entry)) return;
   await run(process.execPath, [entry]);
 }
@@ -22869,7 +22875,7 @@ function startFailureMessage() {
 }
 var OPEN_FILE_LIFETIME_MS = 3e4;
 function writeOpenFile(url2) {
-  mkdirSync3(dataDir(), { recursive: true });
+  ensureDataDir();
   for (const name of readdirSync(dataDir())) {
     if (/^open-[A-Za-z0-9_-]+\.html$/.test(name)) rmSync(join2(dataDir(), name), { force: true });
   }
